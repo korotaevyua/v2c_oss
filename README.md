@@ -86,16 +86,19 @@ recognized by its spelling in the `.SUBCKT` header, `A<1> A<0>` or `A[1] A[0]`,
 and read as `A[1:0]`: a Verilog connection to `A` fills it from the highest
 index down.
 
-Libraries are searched in command-line order; the first that defines a cell
-wins. Within one library (a file and everything it includes), a cell defined
-twice with different pins is an error.
+Libraries are searched in command-line order. Within one library (a file and
+everything it includes), duplicate cell definitions must have identical pin
+lists. For each cell instantiated under the selected top, different pin lists
+across libraries are an error if any definition is included via `-s`. Otherwise,
+the first library that defines the cell supplies its pin order.
 
 The top module is inferred when exactly one module is not instantiated by any
 other; otherwise name it with `--top`. On any error nothing is written, and the
 message carries `file:line:column`.
 
 Only the Calibre flavor is enabled for now (`--flavor calibre`, the default);
-netgen and KLayout follow in M3. Their differences are in
+netgen and KLayout follow in M3. The Calibre flavor rejects nets in the same
+subcircuit whose CDL names differ only in case. Flavor details are in
 [docs/flavors.md](docs/flavors.md).
 
 ## Documentation

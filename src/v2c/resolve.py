@@ -260,6 +260,14 @@ def _interface(cell: str, design: Design, library: CellLibrary) -> _Interface | 
     lib_cell = library.get(cell)
     if lib_cell is None:
         return None
+    conflict = library.include_conflicts.get(cell)
+    if conflict is not None:
+        included, other = conflict
+        raise ResolveError(
+            f"conflicting pin lists for cell '{cell}' between the included definition "
+            f"and the definition at {other.location}",
+            included.location,
+        )
     # Library bus pins are spelled A<1> A<0> or A[1] A[0]; a Verilog connection
     # to A covers them all, most significant index first.
     pins = {}

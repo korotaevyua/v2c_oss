@@ -42,8 +42,8 @@ Done when a small design converts and Calibre accepts the result.
 - [x] runs on Python 3.8 with nothing installed
 - [x] missing cells: all listed at once, with near-match hints (B5)
 - [x] library conflicts and search order (B7, B8)
-- [ ] escaped identifiers (C1, C2), case collisions (C6), unrepresentable
-      characters (C7, C8)
+- [x] net name case collisions in Calibre output (C6)
+- [ ] escaped identifiers (C1, C2), unrepresentable characters (C7, C8)
 - [ ] unconnected pins and constants (B2, F1, F4, F5)
 - [ ] supply declarations (D2, D3)
 - [ ] stub mode for missing cells (B6, G group)

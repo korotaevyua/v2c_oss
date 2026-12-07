@@ -135,6 +135,8 @@ class LibCell:
 @dataclass
 class CellLibrary:
     cells: dict[str, LibCell] = field(default_factory=dict)
+    # One included definition and one other definition with a different pin list.
+    include_conflicts: dict[str, tuple[LibCell, LibCell]] = field(default_factory=dict)
 
     def get(self, cell_name: str) -> LibCell | None:
         return self.cells.get(cell_name)

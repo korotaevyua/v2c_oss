@@ -80,9 +80,9 @@ def convert(args: argparse.Namespace) -> None:
     flavor = FLAVORS[args.flavor]
 
     design = parse_files(args.netlists)
-    library = read_library([lib.path for lib in args.libraries])
-    resolved = resolve(design, library, top=args.top, on_missing=args.on_missing)
     includes = [lib.path for lib in args.libraries if lib.include]
+    library = read_library([lib.path for lib in args.libraries], include_paths=includes)
+    resolved = resolve(design, library, top=args.top, on_missing=args.on_missing)
 
     # Write next to the target and rename, so a failure never leaves a
     # truncated file that looks like a result.

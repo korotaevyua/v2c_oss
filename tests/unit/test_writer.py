@@ -75,3 +75,21 @@ def test_bus_bits_use_the_flavor_delimiters():
     assert ".SUBCKT top d<1> d<0>\n*.PININFO d<1>:I d<0>:I\nXu1 d<1> d<0> BUF\n" in text
     netgen = write(ResolvedDesign("top", [module]), flavor=NETGEN)
     assert "Xu1 d[1] d[0] BUF\n" in netgen
+
+
+def test_case_collision_uses_formatted_bus_bit_names():
+    module = ResolvedModule("top", [Bit("d", 1)], {"d": "input"}, [
+        ResolvedInstance("u", "BUF", [Bit("D", 1)], Location("t.v", 3, 5)),
+    ])
+    resolved = ResolvedDesign("top", [module])
+
+    with pytest.raises(OutputError, match=r"t.v:3:5: nets 'd<1>' and 'D<1>' collide"):
+        write(resolved)
+    assert "Xu D[1] BUF\n" in write(resolved, flavor=NETGEN)
+
+
+def test_net_names_are_scoped_to_each_subcircuit():
+    top = design(ResolvedInstance("u", "child", [Bit("a")])).modules[0]
+    child = ResolvedModule("child", [Bit("A")], {"A": "input"})
+
+    assert ".SUBCKT child A\n" in write(ResolvedDesign("top", [top, child]))

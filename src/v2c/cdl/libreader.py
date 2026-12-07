@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import os
 import re
-from collections.abc import Iterable, Iterator
+from collections.abc import Collection, Iterable, Iterator
 
 from ..errors import LibraryError, Location
 from ..files import iter_lines
@@ -26,14 +26,29 @@ _PARAM_KEYWORDS = {"PARAM:", "PARAMS:"}
 _INCLUDE_KEYWORDS = {".INCLUDE", ".INC"}
 
 
-def read_library(paths: list[str]) -> CellLibrary:
+def read_library(paths: list[str], *, include_paths: Collection[str] = ()) -> CellLibrary:
+    """Keep the first pin list and record disagreements involving included cells."""
     library = CellLibrary()
+    include_paths = set(include_paths)
+    included: dict[str, LibCell] = {}
+    alternatives: dict[str, LibCell] = {}
     for path in paths:
         cells = scan_file(path)
         if not cells:
             raise LibraryError("no .SUBCKT definitions found", Location(path, 1))
+        emit_include = path in include_paths
         for cell in cells:
-            library.cells.setdefault(cell.name, cell)
+            first = library.cells.setdefault(cell.name, cell)
+            if emit_include:
+                included.setdefault(cell.name, cell)
+            if include_paths and first is not cell and first.pins != cell.pins:
+                alternatives.setdefault(cell.name, cell)
+    for name, alternative in alternatives.items():
+        included_cell = included.get(name)
+        if included_cell is not None:
+            first = library.cells[name]
+            other = alternative if included_cell.pins == first.pins else first
+            library.include_conflicts[name] = (included_cell, other)
     return library
 
 

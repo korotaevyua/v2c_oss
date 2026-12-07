@@ -52,7 +52,8 @@ def write_cdl(
     for module in design.modules:
         loc = module.location
         name = _name(module.name, loc)
-        pins = [_bit(pin, flavor, loc) for pin in module.pins]
+        net_names: dict[str, str] | None = None if flavor.case_sensitive else {}
+        pins = [_bit(pin, flavor, loc, net_names) for pin in module.pins]
         out.write("\n")
         _statement(out, [".SUBCKT", name, *pins])
         if flavor.emit_pininfo and pins:
@@ -65,8 +66,11 @@ def write_cdl(
             loc = inst.location
             _statement(
                 out,
-                ["X" + _name(inst.name, loc), *(_bit(n, flavor, loc) for n in inst.nets),
-                 _name(inst.cell, loc)],
+                [
+                    "X" + _name(inst.name, loc),
+                    *(_bit(net, flavor, loc, net_names) for net in inst.nets),
+                    _name(inst.cell, loc),
+                ],
             )
         out.write(f".ENDS {name}\n")
 
@@ -78,11 +82,20 @@ def _name(name: str, location: Location | None) -> str:
     return name
 
 
-def _bit(bit: Bit, flavor: Flavor, location: Location | None) -> str:
+def _bit(
+    bit: Bit, flavor: Flavor, location: Location | None, net_names: dict[str, str] | None
+) -> str:
     name = _name(bit.name, location)
-    if bit.index is None:
-        return name
-    return f"{name}{flavor.bus_open}{bit.index}{flavor.bus_close}"
+    if bit.index is not None:
+        name = f"{name}{flavor.bus_open}{bit.index}{flavor.bus_close}"
+    if net_names is not None:
+        previous = net_names.setdefault(name.casefold(), name)
+        if previous != name:
+            raise OutputError(
+                f"nets '{previous}' and '{name}' collide in case-insensitive {flavor.name} output",
+                location,
+            )
+    return name
 
 
 def _statement(out: TextIO, words: list[str]) -> None:
